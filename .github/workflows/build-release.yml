@@ -1,0 +1,48 @@
+name: ESP32-P4 Build & Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-esp32p4:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set target to ESP32-P4 and build
+        shell: bash
+        run: |
+          . $IDF_PATH/export.sh
+          idf.py set-target esp32p4
+          idf.py build
+
+      - name: Collect firmware artifacts
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          mkdir -p release_assets
+          cp build/p4_guitar_fx.bin release_assets/ 2>/dev/null || cp build/*.bin release_assets/
+          cp build/bootloader/bootloader.bin release_assets/ 2>/dev/null || true
+          cp build/partition_table/partition-table.bin release_assets/ 2>/dev/null || true
+          cp build/flasher_args.json release_assets/ 2>/dev/null || true
+          ls -lh release_assets/
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_assets/*
+          generate_release_notes: true
