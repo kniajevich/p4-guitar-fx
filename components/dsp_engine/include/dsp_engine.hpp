@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <cstddef>
-#include <cmath>
 #include <atomic>
 #include <array>
 
